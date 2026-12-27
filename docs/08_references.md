@@ -6,6 +6,8 @@
 4. Apache Hive Metastore administration: https://hive.apache.org/docs/latest/admin/adminmanual-metastore-administration/
 5. Apache Hive Docker setup: https://hive.apache.org/docs/latest/admin/setting-up-hive-with-docker/
 6. Apache Superset database connections: https://superset.apache.org/user-docs/databases/
+7. Trino Python client / SQLAlchemy dialect: https://github.com/trinodb/trino-python-client
+8. Apache Superset 6.1.0 release: https://github.com/apache/superset/releases/tag/6.1.0
 7. Copernicus Climate Data Store: https://cds.climate.copernicus.eu/
 
 ## Version note
