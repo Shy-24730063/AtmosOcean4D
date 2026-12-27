@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P as Spark (Task 2)
+  participant O as Ceph Object Storage
+  participant H as Hive Metastore
+  participant T as Trino
+  participant S as Superset
+  P->>O: Write partitioned Parquet
+  P->>H: Register table metadata
+  H-->>T: Schema and object locations
+  T->>O: Read Parquet for SQL query
+  T-->>S: Query result
+  S-->>S: Render charts and dashboard
