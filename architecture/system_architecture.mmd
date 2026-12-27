@@ -1,0 +1,9 @@
+flowchart LR
+  A[Copernicus ERA5<br/>NetCDF / GRIB] --> B[Apache Spark / PySpark]
+  B --> C[Curated Parquet]
+  C --> D[Ceph RGW / S3 object storage]
+  D --> E[Trino Hive connector]
+  F[(PostgreSQL)] --> G[Hive Metastore]
+  G --> E
+  E --> H[Apache Superset]
+  H --> I[Maps, time series, KPI dashboards]
