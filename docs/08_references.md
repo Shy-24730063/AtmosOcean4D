@@ -9,4 +9,4 @@
 7. Copernicus Climate Data Store: https://cds.climate.copernicus.eu/
 
 ## Version note
-The repository pins Trino 484 based on the current release available at project setup. Hive's Docker reference uses 4.0.1. Superset is pinned in its Dockerfile and should be upgraded deliberately after validating the Trino SQLAlchemy driver.
+The repository pins Trino 484 based on the current release available at project setup. Hive's Docker reference uses 4.0.1. Superset is pinned to 6.1.0 in its Dockerfile based on the official quickstart documentation available at project setup. Upgrade deliberately after validating the Trino SQLAlchemy driver.
