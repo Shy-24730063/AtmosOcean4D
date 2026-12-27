@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: atmos-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hivemetastore}
+      POSTGRES_USER: ${POSTGRES_USER:-hive}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hive} -d ${POSTGRES_DB:-hivemetastore}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [atmos-net]
+
+  hive-metastore:
+    build: { context: ./hive }
+    container_name: atmos-hive-metastore
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      SERVICE_OPTS: >-
+        -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver
+        -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-hivemetastore}
+        -Djavax.jdo.option.ConnectionUserName=${POSTGRES_USER:-hive}
+        -Djavax.jdo.option.ConnectionPassword=${POSTGRES_PASSWORD}
+    ports: ["9083:9083"]
+    volumes: [hive_warehouse:/opt/hive/data/warehouse]
+    networks: [atmos-net]
+
+  minio:
+    image: minio/minio:latest
+    container_name: atmos-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-demoaccess}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio_data:/data]
+    networks: [atmos-net]
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "until mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-demoaccess} ${MINIO_ROOT_PASSWORD}; do sleep 2; done;
+      mc mb --ignore-existing local/${S3_BUCKET:-era5-analytics};"
+    networks: [atmos-net]
+
+  trino:
+    image: trinodb/trino:484
+    container_name: atmos-trino
+    depends_on: [hive-metastore, minio]
+    ports: ["8080:8080"]
+    volumes:
+      - ../trino/config.properties:/etc/trino/config.properties:ro
+      - ../trino/node.properties:/etc/trino/node.properties:ro
+      - ../trino/jvm.config:/etc/trino/jvm.config:ro
+      - ../trino/catalog:/etc/trino/catalog:ro
+    networks: [atmos-net]
+
+  superset:
+    build: { context: ./superset }
+    container_name: atmos-superset
+    depends_on: [trino]
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+      ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
+      ADMIN_FIRST_NAME: Atmos
+      ADMIN_LAST_NAME: Admin
+      ADMIN_EMAIL: admin@example.local
+    ports: ["8088:8088"]
+    volumes: [superset_home:/app/superset_home]
+    command: ["/app/docker/entrypoint.sh"]
+    networks: [atmos-net]
+
+volumes:
+  postgres_data:
+  hive_warehouse:
+  minio_data:
+  superset_home:
+
+networks:
+  atmos-net:
+    driver: bridge
