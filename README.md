@@ -67,8 +67,8 @@ The actual schema must be reconciled with the output produced by Task 2 before r
 1. Install Docker Desktop with Docker Compose v2.
 2. Copy `.env.example` to `.env` and change all sample passwords.
 3. Follow [the deployment guide](docs/05_deployment.md).
-4. Build the custom images with `docker compose -f docker/docker-compose.yml build`.
-5. Start the services with `docker compose -f docker/docker-compose.yml up -d`.
+4. Build the custom images with `docker compose --env-file .env -f docker/docker-compose.yml build`.
+5. Start the services with `docker compose --env-file .env -f docker/docker-compose.yml up -d`.
 6. Open Trino at `http://localhost:8080` and Superset at `http://localhost:8088`.
 7. Follow [the validation guide](docs/07_validation.md) and [the Superset dashboard guide](dashboard/README.md).
 8. For a full synthetic Parquet-to-SQL smoke test, follow [the sample demo guide](docs/09_sample_demo.md).
