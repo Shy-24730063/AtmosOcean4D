@@ -40,7 +40,7 @@ flowchart LR
 | `dashboard/` | Superset connection and dashboard build guide |
 | `architecture/` | Mermaid architecture and data-flow diagrams |
 | `scripts/` | Health checks and sample-data generation |
-| `data/sample/` | Small synthetic demonstration dataset only |
+| `data/sample/` | Location for sample data documentation |
 | `reports/` | Submission report and demo checklist |
 | `screenshots/` | Placeholders for screenshots captured from a real run |
 
@@ -70,8 +70,9 @@ The actual schema must be reconciled with the output produced by Task 2 before r
 4. Start the services with `docker compose -f docker/docker-compose.yml up -d`.
 5. Open Trino at `http://localhost:8080` and Superset at `http://localhost:8088`.
 6. Follow [the validation guide](docs/07_validation.md) and [the Superset dashboard guide](dashboard/README.md).
+7. For a full synthetic Parquet-to-SQL smoke test, follow [the sample demo guide](docs/09_sample_demo.md).
 
-> **Important:** The local stack is a development/demo reference. The Ceph connection is configured for an S3-compatible endpoint and must be supplied by the group. The included sample observations are synthetic and are not Copernicus ERA5 measurements.
+> **Important:** The local stack is a development/demo reference. The Ceph connection is configured for an S3-compatible endpoint and must be supplied by the group. The optional sample-data generator creates synthetic observations for smoke testing; these are not Copernicus ERA5 measurements.
 
 ## 6. Current verification status
 
