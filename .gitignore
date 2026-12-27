@@ -1,0 +1,9 @@
+# Local secrets and runtime data
+.env
+*.log
+__pycache__/
+.venv/
+data/generated/
+superset_home/
+postgres_data/
+minio_data/
