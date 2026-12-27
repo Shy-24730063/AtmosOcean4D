@@ -79,7 +79,7 @@ services:
       ADMIN_EMAIL: admin@example.local
     ports: ["8088:8088"]
     volumes: [superset_home:/app/superset_home]
-    command: ["/app/docker/entrypoint.sh"]
+    entrypoint: ["/bin/sh", "/app/docker/entrypoint.sh"]
     networks: [atmos-net]
 
 volumes:
