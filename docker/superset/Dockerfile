@@ -1,4 +1,4 @@
-FROM apache/superset:5.0.0
+FROM apache/superset:6.1.0
 USER root
 RUN pip install --no-cache-dir "trino[sqlalchemy]"
 COPY entrypoint.sh /app/docker/entrypoint.sh
