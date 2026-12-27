@@ -30,6 +30,12 @@ services:
         -Djavax.jdo.option.ConnectionPassword=${POSTGRES_PASSWORD}
     ports: ["9083:9083"]
     volumes: [hive_warehouse:/opt/hive/data/warehouse]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9083'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
     networks: [atmos-net]
 
   minio:
@@ -54,7 +60,9 @@ services:
   trino:
     image: trinodb/trino:484
     container_name: atmos-trino
-    depends_on: [hive-metastore, minio]
+    depends_on:
+      hive-metastore: { condition: service_healthy }
+      minio: { condition: service_started }
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-demoaccess}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
