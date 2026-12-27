@@ -39,7 +39,7 @@ flowchart LR
 | `sql/` | Reusable SQL for cyclone, wind, and ocean analysis |
 | `dashboard/` | Superset connection and dashboard build guide |
 | `architecture/` | Mermaid architecture and data-flow diagrams |
-| `scripts/` | Health checks and sample-data generation |
+| `scripts/` | Synthetic Parquet generation and S3 upload utilities |
 | `data/sample/` | Location for sample data documentation |
 | `reports/` | Submission report and demo checklist |
 | `screenshots/` | Placeholders for screenshots captured from a real run |
