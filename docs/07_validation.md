@@ -27,5 +27,9 @@ The last two statements require the database/table to have been created and regi
 - **Superset cannot connect:** check Trino hostname from the Superset container, driver installation, and URI/catalog/schema.
 - **Port already in use:** change host-side port mapping, not the internal service port.
 
+## Automated static checks
+
+A GitHub Actions workflow at `.github/workflows/validate.yml` compiles the Python utility scripts and runs `docker compose config --quiet` using the example environment file. This validates Python syntax and Compose configuration only; it does not build images, start containers, query Trino, connect Superset, or test Ceph.
+
 ## Evidence policy
 Mark a test PASS only after running it and retaining output or screenshot. A planned test is NOT RUN, not PASS. Never fabricate query results, performance metrics, or screenshots.
