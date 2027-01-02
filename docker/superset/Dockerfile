@@ -1,6 +1,6 @@
-FROM apache/superset:6.1.0
+FROM apache/superset:6.0.0
 USER root
-RUN pip install --no-cache-dir "trino[sqlalchemy]"
+RUN uv pip install --python /app/.venv/bin/python "psycopg2-binary==2.9.10" "trino[sqlalchemy]==0.333.0"
 COPY entrypoint.sh /app/docker/entrypoint.sh
 RUN chmod +x /app/docker/entrypoint.sh
 USER superset
