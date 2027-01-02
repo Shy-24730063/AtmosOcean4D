@@ -1,12 +1,15 @@
 sequenceDiagram
-  participant P as Spark (Task 2)
-  participant O as Ceph Object Storage
+  participant P as Spark
+  participant O as Ceph: era5-lake
   participant H as Hive Metastore
+  participant B as PostgreSQL: best_track
   participant T as Trino
   participant S as Superset
-  P->>O: Write partitioned Parquet
-  P->>H: Register table metadata
-  H-->>T: Schema and object locations
-  T->>O: Read Parquet for SQL query
-  T-->>S: Query result
-  S-->>S: Render charts and dashboard
+  P->>O: Ghi các bảng Parquet Silver và Gold
+  H->>T: Cung cấp schema, bảng và vị trí object
+  B->>T: Cung cấp dữ liệu quan trắc qua catalog postgres
+  T->>O: Đọc Parquet qua Hive connector
+  T->>B: Truy vấn/đối chiếu quỹ đạo quan trắc
+  S->>T: Gửi truy vấn SQL và dataset
+  T-->>S: Trả kết quả truy vấn
+  S-->>S: Hiển thị bản đồ và biểu đồ
