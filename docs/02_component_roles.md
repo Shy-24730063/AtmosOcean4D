@@ -1,19 +1,37 @@
-# 2. Component roles
+# 2. Vai trò các thành phần
 
-## Ceph RGW
-Ceph Object Gateway exposes an S3-compatible API. It stores curated Parquet objects written by Spark. A typical layout is `s3://era5-analytics/curated/storm_observations/year=2020/month=08/part-....parquet`. The real endpoint, bucket, credentials, and prefixes must come from the team; never commit access keys.
+## Ceph Object Storage
+
+Ceph RGW cung cấp giao diện tương thích S3. Spark ghi các tệp Parquet vào bucket era5-lake, gồm hai bảng Silver pressure_levels, surface và bốn bảng Gold storm_metrics, radial_profile, sst_change, extreme_wind. Ceph lưu đối tượng dữ liệu, không trực tiếp cung cấp SQL.
 
 ## Apache Hive Metastore
-HMS stores table metadata: databases, tables, columns, partitions, and object locations. In this design PostgreSQL is its persistent relational backend and HMS exposes the Thrift service, normally on port 9083. HMS does not store the Parquet data files.
+
+Hive Metastore (HMS) quản lý metadata: schema, bảng, cột, kiểu dữ liệu, phân vùng và vị trí lưu trữ. Metadata được lưu bền vững trong PostgreSQL. HMS cung cấp dịch vụ Thrift nội bộ ở cổng 9083. HMS không lưu các tệp Parquet.
 
 ## Trino
-Trino is the distributed SQL query engine. Its Hive connector reads metadata from HMS and files from the configured filesystem. It does not execute Hive MapReduce/Tez jobs. The catalog file is `trino/catalog/hive.properties`, so identifiers use `hive.schema.table`.
+
+Trino là bộ máy truy vấn SQL. Hệ thống tích hợp có hai catalog:
+- hive: Hive connector đọc metadata từ HMS và dữ liệu Parquet trên Ceph.
+- postgres: PostgreSQL connector đọc bảng public.best_track trong database observations.
+
+Nhờ đó, một câu SQL có thể kết hợp kết quả ERA5 với quỹ đạo quan trắc mà không phải sao chép Parquet vào PostgreSQL.
 
 ## Apache Superset
-Superset is the BI layer for SQL Lab, datasets, charts, filters, and dashboards. It queries Trino through a SQLAlchemy driver. Superset's own metadata database is logically separate from the Hive Metastore database.
 
-## Why separate components?
-Ceph stores large objects; HMS centralizes metadata; Trino provides SQL access without duplicating the dataset into a separate warehouse; Superset presents results to dashboard users.
+Superset là lớp BI, cung cấp SQL Lab, dataset, chart, bộ lọc và dashboard. Superset kết nối Trino bằng SQLAlchemy. Trong mạng Docker tích hợp, URI tham chiếu là trino://superset@trino:8080/hive/era5.
 
-## Formats
-NetCDF and GRIB are common scientific source formats. The processing layer should normalize required variables and write Parquet for analytical serving. Parquet's columnar layout can reduce I/O when queries select only a subset of columns.
+## PostgreSQL
+
+Cần phân biệt hai vai trò dữ liệu:
+1. Database metastore lưu metadata của Hive Metastore.
+2. Database observations chứa bảng public.best_track để đối chiếu quỹ đạo IBTrACS/JMA/JTWC.
+
+Metadata ứng dụng Superset là một kho riêng, không phải bảng best_track hay metadata HMS.
+
+## Định dạng
+
+NetCDF/Zarr phục vụ dữ liệu khoa học nhiều chiều ở giai đoạn đầu vào và xử lý. Parquet là định dạng bảng để Trino truy vấn. PostgreSQL lưu dữ liệu quan trắc dạng quan hệ.
+
+## Tổng kết
+
+Ceph giữ dữ liệu; HMS mô tả bảng; Trino đọc metadata và thực thi SQL; PostgreSQL cung cấp quỹ đạo quan trắc; Superset gửi truy vấn và trực quan hóa kết quả.
