@@ -1,0 +1,6 @@
+# Mẫu catalog PostgreSQL theo stack tích hợp era5-cyclone-4d.
+# Đổi tên thành postgres.properties khi triển khai cùng database observations.
+connector.name=postgresql
+connection-url=jdbc:postgresql://postgres:5432/observations
+connection-user=${ENV:POSTGRES_USER}
+connection-password=${ENV:POSTGRES_PASSWORD}
