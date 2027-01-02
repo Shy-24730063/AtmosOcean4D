@@ -1,14 +1,23 @@
-# 8. Technical references
+# 8. Tài liệu tham khảo
 
-1. Trino Hive connector: https://trino.io/docs/current/connector/hive.html
-2. Trino S3 filesystem support: https://trino.io/docs/current/object-storage/file-system-s3.html
-3. Trino Docker deployment: https://trino.io/docs/current/installation/containers.html
-4. Apache Hive Metastore administration: https://hive.apache.org/docs/latest/admin/adminmanual-metastore-administration/
-5. Apache Hive Docker setup: https://hive.apache.org/docs/latest/admin/setting-up-hive-with-docker/
-6. Apache Superset database connections: https://superset.apache.org/user-docs/databases/
-7. Trino Python client / SQLAlchemy dialect: https://github.com/trinodb/trino-python-client
-8. Apache Superset 6.1.0 release: https://github.com/apache/superset/releases/tag/6.1.0
-7. Copernicus Climate Data Store: https://cds.climate.copernicus.eu/
+## Tài liệu dự án
 
-## Version note
-The repository pins Trino 484 based on the current release available at project setup. Hive's Docker reference uses 4.0.1. Superset is pinned to 6.1.0 in its Dockerfile based on the official quickstart documentation available at project setup. Upgrade deliberately after validating the Trino SQLAlchemy driver.
+1. Repository xử lý ERA5 Cyclone 4D: https://github.com/ThinhNgo96/era5-cyclone-4d
+2. Báo cáo kỹ thuật: https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/docs/BAO_CAO.md
+3. Định nghĩa bảng Trino: https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/sql/01_tables.sql
+4. Truy vấn phân tích: https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/sql/02_analysis.sql
+5. Docker Compose: https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/docker-compose.yml
+
+## Tài liệu công nghệ
+
+6. Trino Hive connector: https://trino.io/docs/current/connector/hive.html
+7. Trino S3 filesystem: https://trino.io/docs/current/object-storage/file-system-s3.html
+8. Trino PostgreSQL connector: https://trino.io/docs/current/connector/postgresql.html
+9. Hive Metastore administration: https://hive.apache.org/docs/latest/admin/adminmanual-metastore-administration/
+10. Hive Docker setup: https://hive.apache.org/docs/latest/admin/setting-up-hive-with-docker/
+11. Superset database connections: https://superset.apache.org/user-docs/databases/
+12. Trino Python client: https://github.com/trinodb/trino-python-client
+
+## Phiên bản
+
+Repository tích hợp được đối chiếu hiện sử dụng Trino 476 và Apache Superset 6.0.0. Khi dùng stack tích hợp, cần theo phiên bản trong repository đó. Không tự nâng cấp phiên bản nếu chưa kiểm tra tương thích.
