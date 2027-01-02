@@ -13,9 +13,13 @@ SELECT * FROM hive.era5.storm_metrics LIMIT 10;
 SELECT * FROM postgres.public.best_track LIMIT 10;
 ~~~
 
+Repository này có cấu hình tham chiếu tại trino/catalog. File postgres.properties.example là mẫu catalog PostgreSQL; file hive-ceph.properties.example là mẫu Hive catalog dùng Ceph RGW. Các tệp có hậu tố .example không được Trino tự nạp. Khi triển khai cần đặt đúng tên catalog .properties, cập nhật thông tin xác thực từ biến môi trường và bảo đảm hostname truy cập được trong mạng Docker.
+
 ## Hive Metastore
 
 HMS cung cấp metadata qua Thrift cổng 9083. PostgreSQL lưu metadata HMS. Trino Hive connector kết nối HMS và sử dụng S3 native filesystem để truy cập Ceph tại endpoint nội bộ http://ceph:8080. Khóa S3 lấy từ biến môi trường.
+
+Trong môi trường demo độc lập của repository này, catalog hive.properties dùng MinIO tại http://minio:9000. Không nhầm cấu hình demo này với endpoint Ceph trong stack tích hợp.
 
 ## Kết nối Superset
 
