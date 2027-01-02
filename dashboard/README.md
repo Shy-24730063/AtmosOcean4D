@@ -19,7 +19,13 @@ trino://superset@trino:8080/hive/era5
 
 Không thay hostname trino bằng localhost trong URI được nhập từ bên trong container Superset. Hostname trino là tên dịch vụ trong mạng Docker tích hợp.
 
-## 2. Các bảng dùng trong dashboard
+## 2. Tạo dashboard đã có trong hệ thống tích hợp
+
+Repository era5-cyclone-4d có script scripts/setup_superset.py để tạo kết nối Trino, dataset, chart và dashboard qua REST API. Chạy lệnh make dashboard tại thư mục repository đó sau khi đã khởi động stack BI và đăng ký bảng.
+
+Script hiện tạo dashboard Bão Yagi 9/2024 - khí quyển và đại dương 4D với các KPI, bản đồ quỹ đạo, bản đồ gió mạnh, chuỗi thời gian, heatmap cấu trúc xoáy và biểu đồ thay đổi SST theo phía/khoảng cách. Script có bước truy vấn kiểm tra các dataset; nếu có lỗi, lệnh sẽ báo lỗi thay vì coi dashboard đã sẵn sàng.
+
+## 3. Các bảng dùng trong dashboard
 
 | Bảng | Nội dung | Biểu đồ phù hợp |
 |---|---|---|
@@ -31,7 +37,7 @@ Không thay hostname trino bằng localhost trong URI được nhập từ bên 
 | hive.era5.pressure_levels | Các biến khí quyển theo tầng | Phân tích bổ sung theo tầng |
 | hive.era5.surface | Biến bề mặt ERA5 | Truy vấn bổ sung theo không gian/thời gian |
 
-## 3. Bố cục dashboard đề xuất
+## 4. Bố cục dashboard hoàn chỉnh
 
 ### Nhóm A — Tổng quan và quỹ đạo bão
 - KPI sai số vị trí trung vị so với IBTrACS.
@@ -41,11 +47,11 @@ Không thay hostname trino bằng localhost trong URI được nhập từ bên 
 
 ### Nhóm B — Gió
 - Bản đồ điểm từ bảng extreme_wind, dùng lat/lon làm tọa độ.
-- Kích thước hoặc màu điểm thể hiện max_wind hoặc gale_hours.
+- Màu hoặc kích thước điểm thể hiện max_wind hoặc gale_hours.
 - Biểu đồ chuỗi thời gian max_wind từ storm_metrics.
 
 ### Nhóm C — Nhiệt độ mặt biển
-- Bản đồ từ bảng sst_change, dùng lat/lon làm tọa độ.
+- Bản đồ điểm từ bảng sst_change, dùng lat/lon làm tọa độ.
 - Màu thể hiện dsst; cần ghi chú rõ đây là thay đổi nhiệt độ mặt biển, không phải dòng chảy.
 - Biểu đồ so sánh dsst theo side và khoảng cách dist_km.
 
@@ -54,9 +60,9 @@ Không thay hostname trino bằng localhost trong URI được nhập từ bên 
 - Heatmap t_anom theo r_bin và level.
 - Lọc theo thời điểm bão có khí áp thấp nhất.
 
-## 4. Tạo dataset
+## 5. Tạo dataset bằng SQL Lab
 
-Có thể tạo dataset trực tiếp từ bảng hoặc dùng SQL tùy chỉnh trong SQL Lab rồi lưu thành dataset. Một số truy vấn nền:
+Có thể tạo dataset trực tiếp từ bảng hoặc dùng SQL tùy chỉnh trong SQL Lab rồi lưu thành dataset. Các truy vấn nền:
 
 ### Quỹ đạo kết hợp ERA5 và quan trắc
 
@@ -96,7 +102,7 @@ FROM hive.era5.radial_profile r
 JOIN peak p ON r.time = p.time
 ~~~
 
-## 5. Cấu hình biểu đồ
+## 6. Cấu hình biểu đồ
 
 | Biểu đồ | Loại | Cấu hình chính |
 |---|---|---|
@@ -108,16 +114,18 @@ JOIN peak p ON r.time = p.time
 | Cấu trúc xoáy | Heatmap | trục X=r_bin, nhóm=level, metric=AVG(v_tan) |
 | Lõi nóng | Heatmap | trục X=r_bin, nhóm=level, metric=AVG(t_anom) |
 
-Tên loại biểu đồ và một số trường cấu hình có thể khác nhau theo phiên bản Superset. Nếu không có Deck.gl Path, dùng Scatter có phân biệt nguồn và thời gian; không được gọi các điểm quan sát rời rạc là đường đi nếu chưa sắp xếp và nối theo thời gian.
+Với bản đồ SST, chọn Deck.gl Scatter, đặt lat/lon làm trường không gian, dsst làm metric hoặc trường màu. Chọn thang màu phân kỳ để thể hiện vùng SST giảm/tăng quanh 0. Không dùng màu hoặc chú giải mang ý nghĩa dòng chảy.
 
-## 6. Bộ lọc đề xuất
+Tên loại biểu đồ và một số trường cấu hình có thể khác nhau theo phiên bản Superset. Nếu không có Deck.gl Path, dùng Scatter có phân biệt nguồn và thời gian; không gọi các điểm quan sát rời rạc là đường đi nếu chưa sắp xếp và nối theo thời gian.
+
+## 7. Bộ lọc đề xuất
 
 - Khoảng thời gian: time hoặc t_pass.
 - Tầng áp suất: level.
 - Phía đường đi: side.
 - Khoảng cách tới đường đi: dist_km.
 
-## 7. Lưu ý khoa học và chất lượng
+## 8. Lưu ý khoa học và chất lượng
 
 - storm_metrics chứa vị trí tâm bão do thuật toán xử lý xác định; best_track là dữ liệu quan trắc để đối chiếu.
 - SST và dsst là nhiệt độ mặt biển/thay đổi nhiệt độ, không phải vận tốc dòng chảy.
