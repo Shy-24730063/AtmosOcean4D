@@ -1,47 +1,72 @@
-# Technical report — Task 3: System architecture and visualization
+# Báo cáo kỹ thuật — Lớp truy vấn và trực quan hóa AtmosOcean4D
 
-## Abstract
-This work package designs the query-serving and visualization layer for a Big Data Analytics project studying tropical-cyclone and ocean-atmosphere variables from Copernicus ERA5. The proposed architecture stores curated Parquet data in S3-compatible object storage, manages table metadata through Apache Hive Metastore backed by PostgreSQL, exposes data through Trino SQL, and builds interactive dashboards with Apache Superset.
+## Tóm tắt
 
-## 1. Problem statement
-Scientific reanalysis data is multidimensional and may be large. Direct exploration of NetCDF/GRIB source files is not always convenient for interactive dashboard users. The project therefore needs a serving layer that exposes curated data with a consistent schema and supports analytical SQL and visualization.
+Báo cáo trình bày lớp truy vấn và trực quan hóa cho đề tài phân tích dữ liệu khí quyển – đại dương 4D ERA5. Dữ liệu sau xử lý được lưu dưới dạng Parquet trong Ceph. Hive Metastore quản lý metadata, Trino cung cấp truy vấn SQL trên Ceph và PostgreSQL, còn Apache Superset xây dựng dashboard.
 
-## 2. Proposed architecture
-The architecture has three layers:
-- **Storage:** Ceph RGW (S3-compatible) stores Parquet objects produced by Spark.
-- **Metadata/query:** Hive Metastore records table definitions and locations; Trino reads HMS metadata and scans Parquet objects.
-- **Visualization:** Superset connects to Trino and presents maps, time series, and summary indicators.
+Nội dung được đối chiếu với repository https://github.com/ThinhNgo96/era5-cyclone-4d. Lược đồ dữ liệu sử dụng các bảng Silver/Gold đã được định nghĩa trong pipeline, không dùng bảng tổng hợp giả định làm nguồn chính.
 
-PostgreSQL is the persistent relational backend for Hive Metastore. Superset's application metadata is logically separate.
+## 1. Bài toán
 
-## 3. Component rationale
-### 3.1 Ceph Object Storage
-Ceph RGW provides an S3-compatible interface and stores analytical objects without requiring the dashboard layer to ingest or duplicate the files. Credentials must be managed outside source control.
-### 3.2 Hive Metastore
-HMS centralizes metadata such as databases, tables, columns, partitions, and storage locations. It does not store the large Parquet files.
-### 3.3 Trino
-Trino is the distributed SQL engine. Its Hive connector uses HMS to discover table metadata and the configured filesystem to read data. It does not require Hive MapReduce/Tez execution.
-### 3.4 Apache Superset
-Superset provides SQL Lab, datasets, charts, filters, and dashboards. It queries Trino rather than reading object files directly.
+Dữ liệu ERA5 có cấu trúc nhiều chiều và được xử lý bằng Spark. Lớp phục vụ dữ liệu cần cho phép truy vấn theo thời gian, tọa độ, tầng áp suất và chỉ số bão, đồng thời kết hợp kết quả ERA5 với quỹ đạo quan trắc.
 
-## 4. Data contract
-The reference SQL expects a normalized `storm_observations` table with UTC observation time, storm identifier, geographic coordinates, 10 m wind components/speed, and optional pressure and sea-surface temperature fields. The final schema must match the actual Task 2 Parquet output. A field must not be included in a production dashboard unless it exists and its unit is documented.
+## 2. Kiến trúc
 
-## 5. Analytical visualization
-The proposed dashboard includes storm position/track visualization using ordered latitude-longitude observations; wind-intensity time series and maximum-wind summaries; sea-surface temperature time series/spatial views; mean sea-level pressure evolution if available; and observation counts over time. A plotted coordinate is an observation location, not automatically a detected cyclone center. SST is not ocean current velocity.
+- Ceph RGW lưu Parquet trong bucket era5-lake.
+- Hive Metastore lưu metadata bảng và vị trí dữ liệu; PostgreSQL làm backend.
+- Trino dùng catalog hive để đọc Parquet và catalog postgres để đọc dữ liệu quan trắc.
+- PostgreSQL database observations chứa bảng public.best_track.
+- Superset kết nối Trino để tạo dataset, chart và dashboard.
 
-## 6. Implementation and reproduction
-The repository provides Docker Compose configuration, Trino catalog configuration, SQL templates, a synthetic sample-data generator/uploader, deployment instructions, and a validation checklist. The local Compose environment uses MinIO as a temporary S3-compatible test service. In the group environment, replace its endpoint with the actual Ceph RGW values and register the real Task 2 Parquet output.
+## 3. Hợp đồng dữ liệu
 
-## 7. Testing and limitations
-At repository initialization, validation checks are marked NOT RUN. Container startup, actual Trino reads, Superset connectivity, and dashboard rendering must be tested in the target environment. Synthetic data only verifies the demo workflow; it is not ERA5 data and cannot support scientific conclusions.
+Các bảng chính:
+- hive.era5.pressure_levels: time, level, lat, lon, u, v, t, q, z, date.
+- hive.era5.surface: time, lat, lon, msl, u10, v10, t2m, sst, date.
+- hive.era5.storm_metrics: time, lat, lon, msl_hpa, vort, max_wind, sst_c, sea_fraction, rmax_km, r17_km.
+- hive.era5.radial_profile: time, level, r_bin, v_tan, v_rad, wind, t, q, n, t_anom.
+- hive.era5.sst_change: lat, lon, dist_km, t_pass, side, sst_before, sst_after, dsst.
+- hive.era5.extreme_wind: lat, lon, gale_hours, max_wind, time_of_max, min_msl.
+- postgres.public.best_track: time, lat, lon, jma_wind, jma_pres, jtwc_wind, jtwc_pres.
 
-## 8. Conclusion
-The proposed design provides a modular path from Spark-generated Parquet files to SQL analytics and dashboards. Separating storage, metadata, query execution, and visualization makes the analytical output reusable by SQL clients and BI tools.
+Kiểu dữ liệu, vị trí Parquet và quy ước đơn vị được mô tả trong docs/06_data_contract.md.
 
-## References
-- Trino Hive connector: https://trino.io/docs/current/connector/hive.html
-- Trino S3 filesystem: https://trino.io/docs/current/object-storage/file-system-s3.html
-- Hive Metastore administration: https://hive.apache.org/docs/latest/admin/adminmanual-metastore-administration/
-- Hive Docker setup: https://hive.apache.org/docs/latest/admin/setting-up-hive-with-docker/
-- Superset database connections: https://superset.apache.org/user-docs/databases/
+## 4. Truy vấn phân tích
+
+Các truy vấn trong sql/ minh họa việc đăng ký bảng, xem quỹ đạo tâm bão, thống kê gió, phân tích cấu trúc xoáy, biểu diễn thay đổi SST và đối chiếu với quỹ đạo quan trắc. Truy vấn liên hợp giữa hai catalog cho phép so sánh vị trí tâm bão ERA5 với IBTrACS theo thời gian.
+
+## 5. Dashboard
+
+Dashboard dự kiến gồm:
+- Bản đồ quỹ đạo tâm bão ERA5 và quỹ đạo quan trắc.
+- Bản đồ phân bố gió mạnh và số giờ gió đạt ngưỡng.
+- Bản đồ thay đổi nhiệt độ mặt biển dsst quanh đường đi.
+- Chuỗi thời gian khí áp và tốc độ gió ERA5 so với quan trắc.
+- Heatmap gió tiếp tuyến theo bán kính và tầng áp suất.
+- Heatmap dị thường nhiệt độ lõi xoáy.
+- Các chỉ số tổng hợp về sai số vị trí, gió mạnh nhất và áp suất thấp nhất.
+
+Các biểu đồ chỉ được xem là hoàn thiện khi kết nối dữ liệu thật và truy vấn thành công. Đơn vị hiển thị phải khớp với định nghĩa cột.
+
+## 6. Giới hạn khoa học
+
+SST và sst_change biểu diễn nhiệt độ mặt biển và mức thay đổi nhiệt độ, không phải vận tốc dòng chảy. Các bảng đã đối chiếu chưa có thành phần vận tốc dòng chảy đại dương, vì vậy chưa thể dựng bản đồ vector dòng chảy. storm_metrics là quỹ đạo do thuật toán xử lý ERA5 xác định; best_track là quỹ đạo quan trắc dùng để đối chiếu.
+
+## 7. Triển khai và kiểm thử
+
+Repository tích hợp đã cung cấp Docker Compose cho Ceph, Spark, PostgreSQL, Hive Metastore, Trino và Superset. Các lệnh phục vụ lớp BI gồm make up-bi, make tables, make queries và make dashboard, chạy từ thư mục repository tích hợp sau khi dữ liệu đã được chuẩn bị.
+
+Trạng thái kiểm thử trên môi trường thực tế được ghi trong reports/validation-results.md. Không đánh dấu đạt nếu chưa có log, kết quả SQL hoặc ảnh chụp.
+
+## Kết luận
+
+Trino, Hive Metastore và Superset tạo thành lớp truy vấn và trực quan hóa cho các bảng Parquet ERA5 đã xử lý. Việc sử dụng đúng schema era5 và bảng quan trắc best_track giúp truy vấn, đối chiếu và trình bày kết quả nhất quán với pipeline dữ liệu.
+
+## Tài liệu tham khảo
+
+- https://github.com/ThinhNgo96/era5-cyclone-4d
+- https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/sql/01_tables.sql
+- https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/sql/02_analysis.sql
+- https://trino.io/docs/current/connector/hive.html
+- https://trino.io/docs/current/connector/postgresql.html
+- https://superset.apache.org/user-docs/databases/
