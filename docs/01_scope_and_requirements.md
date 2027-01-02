@@ -1,31 +1,41 @@
-# 1. Scope and requirements
+# 1. Phạm vi và yêu cầu
 
-## Context
-This project explores tropical-cyclone and ocean-atmosphere variables using Copernicus ERA5. The processing work package prepares analysis-ready data; this work package exposes those outputs through SQL and dashboards.
+## Bối cảnh
 
-## Responsibilities
-1. Define the serving architecture from curated files to dashboards.
-2. Explain Hive Metastore, Trino, and Superset roles.
-3. Provide a reproducible local reference deployment.
-4. Define a proposed table contract and reusable SQL.
-5. Explain integration with the group's Ceph endpoint and Parquet output.
-6. Specify validation evidence and a classroom demonstration procedure.
+Đề tài phân tích dữ liệu ERA5, tập trung vào bão Yagi tháng 9/2024. Lớp truy vấn tiếp nhận các bảng Parquet do Spark tạo trên Ceph và kết hợp với dữ liệu quỹ đạo quan trắc IBTrACS trong PostgreSQL.
 
-## Out of scope
-- Downloading the full ERA5 archive or managing Copernicus credentials.
-- Replacing the Spark processing pipeline.
-- Claiming scientific results from synthetic demo data.
-- Operating a production Ceph or highly available Trino cluster.
+Căn cứ đối chiếu: repository https://github.com/ThinhNgo96/era5-cyclone-4d, đặc biệt là docs/BAO_CAO.md, sql/01_tables.sql, sql/02_analysis.sql, docker-compose.yml và cấu hình Trino.
 
-## Functional requirements
-| ID | Requirement | Evidence |
+## Phạm vi thực hiện
+
+1. Trình bày vai trò Trino, Hive Metastore và Superset.
+2. Thiết kế kiến trúc và luồng dữ liệu từ Ceph/PostgreSQL tới dashboard.
+3. Cấu hình catalog Hive và PostgreSQL trong Trino.
+4. Đăng ký đúng các bảng Silver/Gold theo schema thực tế.
+5. Viết SQL truy vấn quỹ đạo, gió, cấu trúc xoáy, SST và đối chiếu quan trắc.
+6. Kết nối Superset với Trino và xây dựng dashboard.
+7. Kiểm thử và ghi nhận bằng chứng chạy thực tế.
+
+## Ngoài phạm vi
+
+- Tải và xử lý toàn bộ kho ERA5.
+- Thay thế pipeline Spark.
+- Tự suy diễn cột hoặc đơn vị chưa được xác nhận.
+- Khẳng định hệ thống đã chạy thành công khi chưa kiểm thử.
+- Tạo bản đồ dòng chảy đại dương khi chưa có thành phần vận tốc dòng chảy.
+
+## Yêu cầu chức năng
+
+| Mã | Yêu cầu | Bằng chứng |
 |---|---|---|
-| FR-01 | Trino exposes Hive catalog | SHOW CATALOGS |
-| FR-02 | HMS metadata is visible | SHOW SCHEMAS FROM hive |
-| FR-03 | Trino reads Parquet from object storage | SELECT from registered table |
-| FR-04 | Superset connects to Trino | Test Connection succeeds |
-| FR-05 | Dashboard supports time, storm and geographic analysis | Charts/dashboard |
-| FR-06 | SQL examples are reusable | Files under sql/ |
+| FR-01 | Trino hiển thị catalog hive và postgres | SHOW CATALOGS |
+| FR-02 | HMS cung cấp schema era5 | SHOW SCHEMAS FROM hive |
+| FR-03 | Trino đọc Parquet từ Ceph | SELECT bảng Silver/Gold |
+| FR-04 | Trino kết hợp ERA5 với quan trắc | JOIN storm_metrics và best_track |
+| FR-05 | Superset kết nối Trino | Test Connection |
+| FR-06 | Dashboard có bản đồ bão, gió, SST | Chart chạy trên dữ liệu thật |
+| FR-07 | SQL khớp lược đồ | Các tệp trong sql/ |
 
-## Non-functional requirements
-Use open-source components, containerized local deployment, environment-based credentials, UTC timestamps, explicit provenance, and strict separation of synthetic data from ERA5-derived data.
+## Yêu cầu phi chức năng
+
+Dùng Parquet; thời gian UTC; tọa độ độ thập phân; ghi rõ đơn vị; không lưu thông tin xác thực trong mã nguồn; tách biệt dữ liệu tổng hợp với dữ liệu ERA5.
