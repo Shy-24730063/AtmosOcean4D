@@ -58,7 +58,7 @@ services:
     networks: [atmos-net]
 
   trino:
-    image: trinodb/trino:484
+    image: trinodb/trino:476
     container_name: atmos-trino
     depends_on:
       hive-metastore: { condition: service_healthy }
