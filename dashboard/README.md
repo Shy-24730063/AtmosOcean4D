@@ -128,7 +128,7 @@ Tên loại biểu đồ và một số trường cấu hình có thể khác nh
 - Khoảng cách tới đường đi: dist_km.
 
 
-## 7. Thao tác tạo bản đồ SST và bản đồ gió trong giao diện Superset
+## 8. Thao tác tạo bản đồ SST và bản đồ gió trong giao diện Superset
 
 ### Bản đồ thay đổi nhiệt độ mặt biển
 
@@ -160,7 +160,7 @@ Tên loại biểu đồ và một số trường cấu hình có thể khác nh
 4. Dùng time để sắp xếp các điểm trước khi diễn giải thành quỹ đạo.
 5. Ghi rõ đường ERA5 là quỹ đạo do thuật toán xác định, IBTrACS là quỹ đạo quan trắc.
 
-## 8. Lưu ý khoa học và chất lượng
+## 9. Lưu ý khoa học và chất lượng
 
 - storm_metrics chứa vị trí tâm bão do thuật toán xử lý xác định; best_track là dữ liệu quan trắc để đối chiếu.
 - SST và dsst là nhiệt độ mặt biển/thay đổi nhiệt độ, không phải vận tốc dòng chảy.
