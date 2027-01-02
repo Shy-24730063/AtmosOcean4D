@@ -1,5 +1,13 @@
--- Replace the identifier with a real storm_id from the registered dataset.
-SELECT storm_id, storm_name, observation_time, latitude, longitude, wind_speed, msl
-FROM hive.climate_analytics.storm_observations
-WHERE storm_id = 'STORM_ID_TO_REPLACE'
-ORDER BY observation_time;
+-- Quỹ đạo tâm bão do ERA5 tự dò.
+SELECT time, lat, lon, msl_hpa, max_wind, vort
+FROM hive.era5.storm_metrics
+ORDER BY time;
+
+-- Đối chiếu với quỹ đạo quan trắc IBTrACS/JMA/JTWC.
+SELECT m.time,
+       m.lat AS era5_lat, m.lon AS era5_lon,
+       b.lat AS observed_lat, b.lon AS observed_lon,
+       great_circle_distance(m.lat, m.lon, b.lat, b.lon) AS position_error_km
+FROM hive.era5.storm_metrics m
+JOIN postgres.public.best_track b ON m.time = b.time
+ORDER BY m.time;
