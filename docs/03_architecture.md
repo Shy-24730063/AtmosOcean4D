@@ -1,22 +1,44 @@
-# 3. System architecture
+# 3. Kiến trúc hệ thống
 
-## Layers
-1. **Data plane:** Spark writes curated Parquet to Ceph RGW.
-2. **Metadata plane:** HMS stores table definitions and locations; PostgreSQL persists HMS metadata.
-3. **Query/presentation plane:** Trino reads metadata and objects; Superset sends SQL and renders charts.
+## Các lớp
 
-See [system_architecture.mmd](../architecture/system_architecture.mmd) and [data_flow.mmd](../architecture/data_flow.mmd).
+1. Lưu trữ: Ceph RGW lưu Parquet trong bucket era5-lake.
+2. Metadata: Hive Metastore quản lý định nghĩa bảng; PostgreSQL lưu metadata HMS.
+3. Dữ liệu quan trắc: PostgreSQL database observations, bảng public.best_track.
+4. Truy vấn: Trino đọc hai catalog hive và postgres.
+5. Trình bày: Superset kết nối Trino để tạo dashboard.
 
-## End-to-end flow
-1. Task 1 obtains ERA5 data in NetCDF/GRIB.
-2. Task 2 computes/normalizes variables and writes curated Parquet.
-3. The output is placed in the agreed Ceph bucket/prefix.
-4. A Hive table is created or registered in HMS with the matching schema, Parquet format, and S3 location.
-5. Trino's Hive connector contacts HMS over Thrift and reads the referenced objects.
-6. Superset connects to Trino and uses datasets/SQL Lab to create charts and dashboards.
+## Luồng dữ liệu đầu-cuối
 
-## Network
-Trino must reach HMS on `hive-metastore:9083` and the S3 endpoint. Superset must reach Trino on `trino:8080`. Browser access uses host-mapped ports 8080 and 8088. In the team's environment, use reachable DNS names/IPs and configure firewall rules.
+1. Spark chuẩn hóa dữ liệu ERA5 và ghi các bảng Silver/Gold thành Parquet.
+2. Parquet được lưu trong bucket era5-lake trên Ceph.
+3. Các bảng được đăng ký trong Hive Metastore với đường dẫn S3 tương ứng.
+4. Dữ liệu quan trắc IBTrACS được nạp vào PostgreSQL, bảng public.best_track.
+5. Trino dùng Hive connector đọc Parquet và PostgreSQL connector đọc quan trắc.
+6. SQL có thể kết hợp hai nguồn, ví dụ so sánh vị trí tâm bão ERA5 với IBTrACS.
+7. Superset dùng Trino làm nguồn dữ liệu để dựng bản đồ và biểu đồ.
 
-## Ownership boundary
-Task 2 owns scientific processing and the production schema. This task owns SQL serving and visualization. The data contract is a proposed integration contract, not proof that every field is already available.
+## Danh mục bảng
+
+| Catalog | Schema | Bảng |
+|---|---|---|
+| hive | era5 | pressure_levels |
+| hive | era5 | surface |
+| hive | era5 | storm_metrics |
+| hive | era5 | radial_profile |
+| hive | era5 | sst_change |
+| hive | era5 | extreme_wind |
+| postgres | public | best_track |
+
+## Kết nối mạng Docker
+
+- Trino → HMS: hive-metastore:9083
+- Trino → Ceph S3: http://ceph:8080
+- Trino → PostgreSQL: postgres:5432
+- Superset → Trino: trino:8080
+
+Các hostname trên là tên dịch vụ nội bộ trong mạng Docker của repository tích hợp. Người dùng truy cập từ máy chủ qua Trino 127.0.0.1:8081 và Superset 127.0.0.1:8088.
+
+## Ranh giới tích hợp
+
+Lớp xử lý chịu trách nhiệm tạo dữ liệu Silver/Gold và bảng quan trắc. Lớp truy vấn chịu trách nhiệm đăng ký metadata, viết SQL, kết nối Superset và trực quan hóa. Khi đầu ra thay đổi, hợp đồng dữ liệu, SQL và dataset dashboard phải được cập nhật đồng bộ.
