@@ -35,24 +35,40 @@ Kiểu dữ liệu, vị trí Parquet và quy ước đơn vị được mô t�
 
 Các truy vấn trong sql/ minh họa việc đăng ký bảng, xem quỹ đạo tâm bão, thống kê gió, phân tích cấu trúc xoáy, biểu diễn thay đổi SST và đối chiếu với quỹ đạo quan trắc. Truy vấn liên hợp giữa hai catalog cho phép so sánh vị trí tâm bão ERA5 với IBTrACS theo thời gian.
 
-## 5. Dashboard
+## 5. Thiết kế dashboard
 
-Dashboard dự kiến gồm:
-- Bản đồ quỹ đạo tâm bão ERA5 và quỹ đạo quan trắc.
-- Bản đồ phân bố gió mạnh và số giờ gió đạt ngưỡng.
-- Bản đồ thay đổi nhiệt độ mặt biển dsst quanh đường đi.
-- Chuỗi thời gian khí áp và tốc độ gió ERA5 so với quan trắc.
-- Heatmap gió tiếp tuyến theo bán kính và tầng áp suất.
-- Heatmap dị thường nhiệt độ lõi xoáy.
-- Các chỉ số tổng hợp về sai số vị trí, gió mạnh nhất và áp suất thấp nhất.
+Dashboard Superset cần thể hiện các nhóm nội dung:
 
-Các biểu đồ chỉ được xem là hoàn thiện khi kết nối dữ liệu thật và truy vấn thành công. Đơn vị hiển thị phải khớp với định nghĩa cột.
+- **Bản đồ quỹ đạo bão:** so sánh đường đi tâm bão ERA5 với quỹ đạo quan trắc IBTrACS.
+- **Bản đồ gió mạnh:** hiển thị các vị trí có gió mạnh, dùng max_wind và gale_hours.
+- **Bản đồ nhiệt độ mặt biển:** hiển thị phân bố dsst trong bảng sst_change theo lat/lon.
+- **Biểu đồ thời gian:** diễn biến max_wind và msl_hpa theo time, có thể đối chiếu với JMA.
+- **Cấu trúc xoáy:** heatmap v_tan và t_anom theo r_bin và level.
+- **Chỉ số tổng hợp:** sai số vị trí, gió mạnh nhất và áp suất thấp nhất.
 
-## 6. Giới hạn khoa học
+Repository xử lý hiện có script setup_superset.py để tạo dashboard qua REST API. Hướng dẫn mở rộng biểu đồ bản đồ SST được trình bày trong dashboard/README.md.
+
+## 6. Kết quả tham chiếu từ báo cáo xử lý
+
+Các số liệu dưới đây được trích từ tài liệu kết quả xử lý ERA5, dùng làm giá trị tham chiếu để đối chiếu khi truy vấn và trình bày dashboard. Đây không phải bằng chứng rằng lớp truy vấn trong repository này đã được chạy lại thành công.
+
+| Chỉ tiêu | Giá trị được báo cáo |
+|---|---|
+| Số dòng ERA5 đã chuyển sang Parquet | Khoảng 26,5 triệu dòng |
+| Độ dài quỹ đạo bão Yagi do thuật toán xác định | 180 giờ |
+| Sai số vị trí trung vị so với IBTrACS | 26,5 km |
+| Gió 10 m cực đại trong phạm vi phân tích | 28,2 m/s |
+| Gió tiếp tuyến cực đại trong cấu trúc xoáy | 36,9 m/s tại 925 hPa |
+| SST giảm trung bình trong phạm vi 100 km quanh đường đi | 0,9 °C |
+| SST giảm lúc bão mạnh nhất, bên phải / bên trái | 1,39 °C / 1,07 °C |
+
+Các giá trị cần được đọc cùng điều kiện không gian, thời gian và phương pháp trong báo cáo xử lý gốc. ERA5 có độ phân giải lưới hữu hạn và có thể đánh giá thấp sức gió cực đại so với quan trắc.
+
+## 7. Giới hạn khoa học
 
 SST và sst_change biểu diễn nhiệt độ mặt biển và mức thay đổi nhiệt độ, không phải vận tốc dòng chảy. Các bảng đã đối chiếu chưa có thành phần vận tốc dòng chảy đại dương, vì vậy chưa thể dựng bản đồ vector dòng chảy. storm_metrics là quỹ đạo do thuật toán xử lý ERA5 xác định; best_track là quỹ đạo quan trắc dùng để đối chiếu.
 
-## 7. Triển khai và kiểm thử
+## 8. Triển khai và kiểm thử
 
 Repository tích hợp đã cung cấp Docker Compose cho Ceph, Spark, PostgreSQL, Hive Metastore, Trino và Superset. Các lệnh phục vụ lớp BI gồm make up-bi, make tables, make queries và make dashboard, chạy từ thư mục repository tích hợp sau khi dữ liệu đã được chuẩn bị.
 
@@ -65,6 +81,7 @@ Trino, Hive Metastore và Superset tạo thành lớp truy vấn và trực quan
 ## Tài liệu tham khảo
 
 - https://github.com/ThinhNgo96/era5-cyclone-4d
+- https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/docs/BAO_CAO.md
 - https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/sql/01_tables.sql
 - https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/sql/02_analysis.sql
 - https://trino.io/docs/current/connector/hive.html
