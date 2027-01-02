@@ -1,45 +1,22 @@
-# 9. Synthetic end-to-end smoke test
+# 9. Kiểm tra demo tổng hợp (tùy chọn)
 
-This optional workflow verifies that a small Parquet object can be uploaded to the local S3-compatible service and queried through Trino/HMS. It does not use ERA5 data and is not a scientific experiment.
+## Mục đích
 
-## 1. Install Python dependencies
-From the repository root, use a virtual environment if desired:
+Quy trình này chỉ kiểm tra kỹ thuật tải Parquet lên MinIO và đọc qua Trino/Hive Metastore trong môi trường độc lập. Đây không phải quy trình tích hợp dữ liệu ERA5 và không tạo kết quả khoa học.
 
-```bash
-python -m pip install -r scripts/requirements.txt
-```
+## Khi nào sử dụng?
 
-## 2. Generate synthetic Parquet
+Chỉ dùng khi muốn kiểm tra cấu hình riêng của repository này mà chưa kết nối Ceph và các bảng ERA5 thật. Khi tích hợp, ưu tiên truy vấn hive.era5.* và postgres.public.best_track.
 
-```bash
-python scripts/generate_sample_data.py
-```
+## Quy trình
 
-This creates `data/generated/storm_observations/part-00000.parquet`.
+1. Cài thư viện trong scripts/requirements.txt.
+2. Chạy scripts/generate_sample_data.py để tạo dữ liệu tổng hợp.
+3. Khởi động môi trường độc lập trong docker/.
+4. Tải Parquet lên MinIO bằng scripts/upload_sample_to_s3.py.
+5. Chạy sql/06_register_synthetic_demo.sql trên Trino.
+6. Kiểm tra bảng hive.climate_analytics.storm_observations.
 
-## 3. Upload to local MinIO
-Set the same secret value used in `.env`:
+## Cảnh báo
 
-```bash
-# PowerShell
-$env:AWS_ACCESS_KEY_ID="demoaccess"
-$env:AWS_SECRET_ACCESS_KEY="YOUR_MINIO_ROOT_PASSWORD"
-$env:S3_ENDPOINT="http://localhost:9000"
-$env:S3_BUCKET="era5-analytics"
-python scripts/upload_sample_to_s3.py
-```
-
-The MinIO initialization service creates the bucket. If it has not finished, wait until MinIO is ready and retry.
-
-## 4. Register and query the table
-Open Trino at http://localhost:8080 or connect with a Trino SQL client. Run `sql/06_register_synthetic_demo.sql`. Then run:
-
-```sql
-SELECT * FROM hive.climate_analytics.storm_observations;
-```
-
-## 5. Connect Superset
-Use the connection URI in [dashboard/README.md](../dashboard/README.md), create a dataset from the table, and build the charts described there.
-
-## Important
-All sample rows use `source_dataset = 'SYNTHETIC_DEMO'`. Do not merge these rows into the real ERA5 dataset or present the sample charts as findings.
+Dữ liệu demo có nguồn SYNTHETIC_DEMO. Không gộp vào schema era5, không dùng làm dữ liệu đầu vào dashboard nghiên cứu và không trình bày như số liệu ERA5.
