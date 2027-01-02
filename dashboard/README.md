@@ -127,6 +127,39 @@ Tên loại biểu đồ và một số trường cấu hình có thể khác nh
 - Phía đường đi: side.
 - Khoảng cách tới đường đi: dist_km.
 
+
+## 7. Thao tác tạo bản đồ SST và bản đồ gió trong giao diện Superset
+
+### Bản đồ thay đổi nhiệt độ mặt biển
+
+1. Mở SQL Lab, chọn kết nối Trino và chạy truy vấn bản đồ SST ở mục 5.
+2. Lưu kết quả thành dataset, đặt tên dễ nhận biết, ví dụ sst_change_map.
+3. Vào Charts → + Chart, chọn dataset vừa tạo.
+4. Chọn biểu đồ Deck.gl Scatter hoặc loại bản đồ điểm có hỗ trợ tọa độ.
+5. Chọn longitude là lon và latitude là lat.
+6. Chọn dsst làm metric/trường màu; nếu phiên bản hỗ trợ thang màu phân kỳ, đặt điểm giữa ở 0.
+7. Giới hạn dist_km < 400 nếu muốn tập trung khu vực gần đường đi của bão.
+8. Đặt tiêu đề “Mức thay đổi nhiệt độ mặt biển sau khi bão đi qua (°C)”.
+9. Lưu chart và thêm vào dashboard.
+
+### Bản đồ phân bố gió mạnh
+
+1. Trong SQL Lab, chạy truy vấn bản đồ gió mạnh ở mục 5.
+2. Lưu thành dataset extreme_wind_map.
+3. Tạo chart Deck.gl Scatter.
+4. Chọn lon và lat làm tọa độ.
+5. Dùng max_wind làm metric màu hoặc kích thước; có thể dùng gale_hours để thể hiện số giờ gió đạt ngưỡng.
+6. Đặt đơn vị tốc độ gió là m/s và số giờ là giờ.
+7. Lưu chart và thêm vào dashboard.
+
+### Bản đồ quỹ đạo bão
+
+1. Dùng truy vấn kết hợp storm_metrics với best_track ở mục 5.
+2. Lưu dataset và chọn Deck.gl Path nếu phiên bản Superset hỗ trợ đường đi; nếu không, dùng Deck.gl Scatter để hiển thị các vị trí theo thời gian.
+3. Phân biệt nguồn ERA5 và IBTrACS bằng màu sắc.
+4. Dùng time để sắp xếp các điểm trước khi diễn giải thành quỹ đạo.
+5. Ghi rõ đường ERA5 là quỹ đạo do thuật toán xác định, IBTrACS là quỹ đạo quan trắc.
+
 ## 8. Lưu ý khoa học và chất lượng
 
 - storm_metrics chứa vị trí tâm bão do thuật toán xử lý xác định; best_track là dữ liệu quan trắc để đối chiếu.
