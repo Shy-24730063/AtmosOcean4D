@@ -1,22 +1,42 @@
-# 4. Trino, Hive Metastore, and Superset integration
+# 4. Tích hợp Trino, Hive Metastore và Superset
 
-## Trino Hive catalog
-A Trino catalog is configured by a properties file under `etc/catalog`; its filename becomes the catalog name. The Hive connector requires an HMS service and a supported filesystem configuration.
+## Catalog Trino
+
+Hệ thống tích hợp dùng hai catalog:
+- hive: Hive connector, lấy metadata từ HMS và đọc Parquet trên Ceph.
+- postgres: PostgreSQL connector, đọc dữ liệu quan trắc.
+
+Ví dụ truy vấn:
+
+~~~sql
+SELECT * FROM hive.era5.storm_metrics LIMIT 10;
+SELECT * FROM postgres.public.best_track LIMIT 10;
+~~~
 
 ## Hive Metastore
-HMS exposes metadata over Thrift, normally port 9083. PostgreSQL stores HMS metadata, not the Parquet objects.
 
-## Superset connection
-The Superset image must include the Trino SQLAlchemy driver. A local connection URI is:
+HMS cung cấp metadata qua Thrift cổng 9083. PostgreSQL lưu metadata HMS. Trino Hive connector kết nối HMS và sử dụng S3 native filesystem để truy cập Ceph tại endpoint nội bộ http://ceph:8080. Khóa S3 lấy từ biến môi trường.
 
-```text
-trino://superset@trino:8080/hive/climate_analytics
-```
+## Kết nối Superset
 
-In Superset, open **Settings → Data → Database Connections**, choose **+ DATABASE**, select Trino or enter the SQLAlchemy URI, test the connection, and save. For secured deployments, configure authentication, TLS, and secret management rather than using this local demo URI.
+URI SQLAlchemy trong mạng Docker tích hợp:
 
-## Separate metadata stores
-- HMS PostgreSQL: databases, tables, partitions, and locations.
-- Superset metadata database: Superset users, roles, saved queries, datasets, charts, and dashboards.
+~~~text
+trino://superset@trino:8080/hive/era5
+~~~
 
-Keep these services and credentials separate in production.
+Thao tác trên Superset:
+1. Mở Settings → Data → Database Connections.
+2. Chọn + DATABASE.
+3. Chọn Trino hoặc nhập URI SQLAlchemy ở trên.
+4. Chọn Test Connection rồi lưu.
+5. Mở SQL Lab và chạy SELECT 1.
+6. Tạo dataset từ catalog hive, schema era5. Với truy vấn kết hợp quan trắc, SQL tham chiếu thêm catalog postgres.
+
+URI trên dùng hostname nội bộ Docker, không dùng nguyên trạng từ một container ở mạng khác.
+
+## Phân biệt metadata
+
+- PostgreSQL metastore: metadata bảng Hive.
+- PostgreSQL observations: bảng quan trắc public.best_track.
+- Superset metadata: người dùng, vai trò, dataset, chart và dashboard.
