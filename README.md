@@ -1,88 +1,91 @@
-# AtmosOcean4D — Task 3: System Architecture & Visualization
+# AtmosOcean4D — Truy vấn và trực quan hóa
 
-**Course:** Big Data Analytics  
-**Project:** Mining Cyclone Vortex Structure and Ocean Currents from 4D Atmosphere–Ocean Data (Copernicus ERA5)  
-**Scope of this repository:** system architecture, metadata/query layer, and interactive visualization.
+**Học phần:** Phân tích dữ liệu lớn  
+**Đề tài:** Khai phá cấu trúc xoáy thuận và dòng chảy từ dữ liệu khí quyển – đại dương 4D.
 
-## 1. Objective
+## 1. Mục tiêu
 
-This work package documents and provides a reproducible reference implementation for the serving and visualization layer:
+Repository này phụ trách lớp truy vấn và trực quan hóa sau xử lý: Ceph lưu Parquet, Hive Metastore quản lý metadata, Trino truy vấn dữ liệu và Superset xây dựng dashboard.
 
-- **Ceph Object Storage (S3-compatible):** stores curated analytical files produced by the data-processing work package.
-- **Apache Hive Metastore (HMS):** stores table metadata and locations.
-- **Trino:** provides distributed SQL access to the Parquet datasets through the Hive connector.
-- **Apache Superset:** connects to Trino and presents analytical charts and dashboards.
+Thiết kế được đối chiếu trực tiếp với repository xử lý dữ liệu [era5-cyclone-4d](https://github.com/ThinhNgo96/era5-cyclone-4d), gồm báo cáo, SQL tạo bảng, Docker Compose và cấu hình Trino.
 
-The implementation is designed to integrate with the group's ERA5 processing output. It does not download or process the full ERA5 archive; those responsibilities belong to the data collection and processing work packages.
+## 2. Lược đồ dữ liệu tích hợp
 
-## 2. Architecture
+Dữ liệu Parquet nằm trong bucket era5-lake:
 
-```mermaid
-flowchart LR
-  A[ERA5 NetCDF / GRIB] --> B[Processing with Spark]
-  B --> C[Parquet datasets]
-  C --> D[Ceph RGW / S3 bucket]
-  D --> E[Trino Hive connector]
-  F[PostgreSQL metadata DB] --> G[Hive Metastore]
-  G --> E
-  E --> H[Apache Superset]
-  H --> I[Maps, time series, KPI dashboards]
-```
-
-## 3. Repository map
-
-| Path | Purpose |
-|---|---|
-| `docs/` | Concepts, architecture, setup, operations, test plan, report |
-| `docker/` | Local reference deployment configuration |
-| `trino/` | Trino catalog and server configuration |
-| `sql/` | Reusable SQL for cyclone, wind, and ocean analysis |
-| `dashboard/` | Superset connection and dashboard build guide |
-| `architecture/` | Mermaid architecture and data-flow diagrams |
-| `scripts/` | Synthetic Parquet generation and S3 upload utilities |
-| `data/sample/` | Location for sample data documentation |
-| `reports/` | Submission report and demo checklist |
-| `screenshots/` | Placeholders for screenshots captured from a real run |
-
-## 4. Important data contract
-
-The SQL examples use a normalized table named `climate_analytics.storm_observations`. Its expected columns are:
-
-| Column | Type | Meaning |
+| Lớp | Bảng | Đường dẫn |
 |---|---|---|
-| `observation_time` | timestamp | UTC observation time |
-| `storm_id` | varchar | Stable storm identifier |
-| `storm_name` | varchar | Name, if available |
-| `latitude`, `longitude` | double | Geographic position |
-| `u10`, `v10` | double | 10 m wind components (m/s) |
-| `wind_speed` | double | Wind speed (m/s), normally derived as sqrt(u10² + v10²) |
-| `msl` | double | Mean sea-level pressure (Pa), if included |
-| `sst` | double | Sea-surface temperature (K), if included |
-| `source_dataset` | varchar | Dataset/version provenance |
+| Silver | pressure_levels | s3://era5-lake/silver/pressure_levels |
+| Silver | surface | s3://era5-lake/silver/surface |
+| Gold | storm_metrics | s3://era5-lake/gold/storm_metrics |
+| Gold | radial_profile | s3://era5-lake/gold/radial_profile |
+| Gold | sst_change | s3://era5-lake/gold/sst_change |
+| Gold | extreme_wind | s3://era5-lake/gold/extreme_wind |
+| Quan trắc | postgres.public.best_track | PostgreSQL |
 
-The actual schema must be reconciled with the output produced by Task 2 before running the analytical SQL. Missing variables must not be fabricated. See [the data contract](docs/06_data_contract.md).
+Catalog Trino là hive, schema là era5. Bảng quan trắc nằm trong catalog postgres, schema public. Chi tiết cột và kiểu dữ liệu ở docs/06_data_contract.md.
 
-## 5. Quick start
+## 3. Kiến trúc
 
-1. Install Docker Desktop with Docker Compose v2.
-2. Copy `.env.example` to `.env` and change all sample passwords.
-3. Follow [the deployment guide](docs/05_deployment.md).
-4. Build the custom images with `docker compose --env-file .env -f docker/docker-compose.yml build`.
-5. Start the services with `docker compose --env-file .env -f docker/docker-compose.yml up -d`.
-6. Open Trino at `http://localhost:8080` and Superset at `http://localhost:8088`.
-7. Follow [the validation guide](docs/07_validation.md) and [the Superset dashboard guide](dashboard/README.md).
-8. For a full synthetic Parquet-to-SQL smoke test, follow [the sample demo guide](docs/09_sample_demo.md).
+~~~mermaid
+flowchart LR
+ A[ERA5 và IBTrACS] --> B[Spark / PySpark]
+ B --> C[Parquet Silver và Gold]
+ C --> D[Ceph RGW: era5-lake]
+ D --> E[Trino: Hive connector]
+ F[PostgreSQL: best_track] --> G[Trino: PostgreSQL connector]
+ H[Hive Metastore] --> E
+ E --> I[Apache Superset]
+ I --> J[Bản đồ bão, gió, SST và biểu đồ phân tích]
+~~~
 
-> **Important:** The local stack uses MinIO as its S3-compatible demo service. To use the group's Ceph RGW, replace the endpoint and credentials as described in the deployment guide. The optional sample-data generator creates synthetic observations for smoke testing; these are not Copernicus ERA5 measurements.
+## 4. Nội dung repository
 
-## 6. Current verification status
+| Thư mục | Nội dung |
+|---|---|
+| docs | Lý thuyết, kiến trúc, cài đặt, hợp đồng dữ liệu, kiểm thử |
+| architecture | Sơ đồ hệ thống và luồng dữ liệu |
+| trino | Cấu hình catalog tham chiếu |
+| sql | SQL đăng ký bảng và truy vấn đúng schema |
+| dashboard | Hướng dẫn xây dựng dashboard |
+| docker | Môi trường độc lập để kiểm tra cấu hình |
+| scripts | Công cụ sinh và tải dữ liệu demo tổng hợp |
+| reports | Báo cáo và trạng thái kiểm chứng |
 
-This repository contains configuration and test instructions. A successful GitHub upload does **not** prove that containers start or that the group's Ceph/ERA5 data is queryable. Record actual Docker startup, Trino query, and Superset connection results in `reports/validation-results.md` after running the stack in the target environment.
+## 5. Cách triển khai ưu tiên
 
-## 7. References
+Repository xử lý era5-cyclone-4d đã có Docker Compose gồm Ceph, PostgreSQL, Hive Metastore, Trino và Superset. Để tránh tạo hai cụm lưu trữ/truy vấn độc lập, hãy dùng stack tích hợp đó khi kiểm tra dữ liệu ERA5 thật.
 
-- [Trino Hive connector](https://trino.io/docs/current/connector/hive.html)
-- [Trino S3 filesystem support](https://trino.io/docs/current/object-storage/file-system-s3.html)
-- [Apache Hive Metastore administration](https://hive.apache.org/docs/latest/admin/adminmanual-metastore-administration/)
-- [Apache Hive Docker setup](https://hive.apache.org/docs/latest/admin/setting-up-hive-with-docker/)
-- [Apache Superset database connections](https://superset.apache.org/user-docs/databases/)
+Chạy trong thư mục era5-cyclone-4d theo README của repository đó. Các bước liên quan tới lớp BI:
+
+~~~bash
+make up-bi
+make tables
+make queries
+make dashboard
+~~~
+
+Các lệnh trên cần được thực hiện sau khi dữ liệu đã được tải, nạp lên Ceph và Spark đã tạo các bảng Gold.
+
+## 6. Giao diện trong stack tích hợp
+
+| Thành phần | Địa chỉ |
+|---|---|
+| Trino | http://127.0.0.1:8081 |
+| Superset | http://127.0.0.1:8088 |
+| Ceph RGW | http://127.0.0.1:7480 |
+| Hive Metastore | Cổng nội bộ 9083 |
+
+Mật khẩu Superset lấy từ tệp .env trong repository tích hợp. Không đưa khóa hoặc mật khẩu thật lên GitHub.
+
+## 7. Môi trường demo độc lập
+
+Thư mục docker giữ cấu hình tham chiếu MinIO để thử riêng luồng S3–HMS–Trino–Superset. Môi trường này không tự động truy cập bucket Ceph hoặc dữ liệu ERA5 thật. Script sinh dữ liệu và SQL synthetic chỉ dùng smoke test, không dùng làm kết quả khoa học.
+
+## 8. Giới hạn
+
+- SST là nhiệt độ mặt biển, không phải vận tốc dòng chảy.
+- Các bảng đã đối chiếu chưa có thành phần vận tốc dòng chảy đại dương; không tạo bản đồ vector dòng chảy khi chưa có dữ liệu phù hợp.
+- storm_metrics là quỹ đạo tâm bão do thuật toán xử lý tạo ra; best_track là quỹ đạo quan trắc dùng để đối chiếu.
+- Chỉ đánh dấu kiểm thử đạt khi đã chạy truy vấn và xác nhận dashboard thực tế.
+
