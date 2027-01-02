@@ -1,88 +1,126 @@
-# Superset dashboard guide
+# Hướng dẫn xây dựng dashboard Superset
 
-## 1. Connect Superset to Trino
+## 1. Kết nối Superset với Trino
 
-Use the Docker-internal hostname from the Superset container:
+Trong stack tích hợp, mở Superset tại http://127.0.0.1:8088. Tài khoản được tạo từ tệp .env của repository era5-cyclone-4d.
 
-```text
-trino://superset@trino:8080/hive/climate_analytics
-```
+Trong Superset:
+1. Mở Settings → Data → Database Connections.
+2. Chọn + DATABASE.
+3. Chọn Trino hoặc nhập URI SQLAlchemy.
+4. Dùng URI nội bộ Docker:
 
-The custom Superset image installs the official Trino Python client with its SQLAlchemy extra. The connection URL follows the Trino SQLAlchemy dialect format: `trino://user@host:port/catalog/schema`.
+~~~text
+trino://superset@trino:8080/hive/era5
+~~~
 
-In Superset:
-1. Open **Settings → Data → Database Connections**.
-2. Click **+ DATABASE**.
-3. Select Trino or enter the SQLAlchemy URI.
-4. Click **Test Connection**, then save.
-5. Open SQL Lab and run `SELECT 1` to confirm a query can execute.
+5. Nhấn Test Connection rồi lưu.
+6. Mở SQL Lab, chạy SELECT 1.
 
-If the connection fails, inspect Superset logs and confirm Trino is reachable at `http://trino:8080/v1/info` from the Docker network.
+Không thay hostname trino bằng localhost trong URI được nhập từ bên trong container Superset. Hostname trino là tên dịch vụ trong mạng Docker tích hợp.
 
-## 2. Create the dataset
+## 2. Các bảng dùng trong dashboard
 
-1. Open **Data → Datasets → + Dataset**.
-2. Select the Trino database connection.
-3. Select catalog `hive`, schema `climate_analytics`, and table `storm_observations`.
-4. Save the dataset.
-5. In dataset settings, confirm numeric columns are numeric and `observation_time` is recognized as the temporal column.
-6. If the actual Task 2 output uses different column names, adapt the dataset and SQL rather than renaming fields blindly.
-
-## 3. Recommended dashboard layout
-
-| Chart | Visualization | Configuration |
+| Bảng | Nội dung | Biểu đồ phù hợp |
 |---|---|---|
-| Storm track | Deck.gl Path / GeoJSON or scatter map | Longitude, latitude, time, storm_id; sort observations by time |
-| Wind intensity | Time-series line | Time = observation_time; metric = AVG(wind_speed); series = storm_id |
-| Peak wind by storm | Bar chart | Group by storm_id; metric = MAX(wind_speed) |
-| Sea-surface temperature | Time-series line or map | Time = observation_time; metric = AVG(sst); unit = Kelvin or convert to Celsius |
-| Observation volume | Big Number / time series | COUNT(*) grouped by observation_time |
-| Pressure evolution | Time-series line | Time = observation_time; metric = AVG(msl) |
+| hive.era5.storm_metrics | Quỹ đạo tâm bão và chỉ số theo thời gian | Bản đồ đường đi, chuỗi thời gian gió/áp suất |
+| postgres.public.best_track | Quỹ đạo quan trắc | Đường đi đối chiếu |
+| hive.era5.extreme_wind | Vị trí, thời điểm và cường độ gió mạnh | Bản đồ điểm gió mạnh |
+| hive.era5.sst_change | Mức thay đổi SST theo tọa độ | Bản đồ phân bố vùng biển lạnh đi |
+| hive.era5.radial_profile | Cấu trúc xoáy theo bán kính và tầng | Heatmap theo bán kính/tầng |
+| hive.era5.pressure_levels | Các biến khí quyển theo tầng | Phân tích bổ sung theo tầng |
+| hive.era5.surface | Biến bề mặt ERA5 | Truy vấn bổ sung theo không gian/thời gian |
 
-Visualization plugins and control names vary by Superset release. If a path layer is unavailable, use a scatter/map chart with storm and time filters or prepare ordered GeoJSON/track data upstream.
+## 3. Bố cục dashboard đề xuất
 
-## 4. Build each chart
+### Nhóm A — Tổng quan và quỹ đạo bão
+- KPI sai số vị trí trung vị so với IBTrACS.
+- KPI áp suất thấp nhất.
+- KPI tốc độ gió mạnh nhất.
+- Bản đồ quỹ đạo ERA5 và IBTrACS trên cùng hệ tọa độ.
 
-### Wind intensity over time
-1. Choose the `storm_observations` dataset.
-2. Select a time-series line chart.
-3. Set `observation_time` as the time column.
-4. Set metric to `AVG(wind_speed)`.
-5. Add `storm_id` as a series/group-by field if comparing storms.
-6. Set the y-axis label to **Wind speed (m/s)**.
+### Nhóm B — Gió
+- Bản đồ điểm từ bảng extreme_wind, dùng lat/lon làm tọa độ.
+- Kích thước hoặc màu điểm thể hiện max_wind hoặc gale_hours.
+- Biểu đồ chuỗi thời gian max_wind từ storm_metrics.
 
-### Peak wind by storm
-1. Choose a bar chart.
-2. Set `storm_id` as the category.
-3. Set metric to `MAX(wind_speed)`.
-4. Sort descending by the metric.
-5. Label the y-axis **Maximum wind speed (m/s)**.
+### Nhóm C — Nhiệt độ mặt biển
+- Bản đồ từ bảng sst_change, dùng lat/lon làm tọa độ.
+- Màu thể hiện dsst; cần ghi chú rõ đây là thay đổi nhiệt độ mặt biển, không phải dòng chảy.
+- Biểu đồ so sánh dsst theo side và khoảng cách dist_km.
 
-### Sea-surface temperature
-1. Choose a time-series line chart or map if the coordinate data is appropriate.
-2. Set `observation_time` as the time column and `AVG(sst)` as the metric.
-3. Label the unit explicitly. If converting Kelvin to Celsius, use `sst - 273.15` in SQL.
-4. Do not call an SST chart an ocean-current chart.
+### Nhóm D — Cấu trúc xoáy
+- Heatmap v_tan theo r_bin và level.
+- Heatmap t_anom theo r_bin và level.
+- Lọc theo thời điểm bão có khí áp thấp nhất.
 
-### Storm position / track
-1. Use a map visualization that accepts latitude and longitude.
-2. Set longitude and latitude as spatial fields.
-3. Use `storm_id` as a grouping/color field.
-4. If the chart supports paths, ensure points are ordered by `observation_time`.
-5. A plotted coordinate is only a track center if the upstream processing team has explicitly calculated and validated it as the cyclone center. Otherwise label it as an observation position.
+## 4. Tạo dataset
 
-## 5. Suggested dashboard filters
+Có thể tạo dataset trực tiếp từ bảng hoặc dùng SQL tùy chỉnh trong SQL Lab rồi lưu thành dataset. Một số truy vấn nền:
 
-- Storm identifier/name
-- Time range
-- Year/month (if available as columns or temporal filters)
-- Geographic region (only if the schema has a reliable region field or spatial filtering is configured)
+### Quỹ đạo kết hợp ERA5 và quan trắc
 
-## 6. Interpretation and data quality cautions
+~~~sql
+SELECT 'ERA5 (tự dò)' AS nguon, time, lat, lon, max_wind AS toc_do_gio
+FROM hive.era5.storm_metrics
+UNION ALL
+SELECT 'IBTrACS (quan trắc)' AS nguon, time, lat, lon,
+       COALESCE(jma_wind, jtwc_wind) AS toc_do_gio
+FROM postgres.public.best_track
+~~~
 
-- A map point is an observation location, not automatically the cyclone eye/center.
-- A storm track requires ordered, quality-controlled center coordinates.
-- Wind-speed thresholds and storm categories must follow the project's agreed scientific definition.
-- Sea-surface temperature is not ocean current velocity.
-- If actual ocean-current vector components are not present in the processed data, do not fabricate a current-direction/current-speed dashboard.
-- Label synthetic demo data clearly and exclude it from scientific conclusions.
+### Bản đồ gió mạnh
+
+~~~sql
+SELECT lat, lon, gale_hours, max_wind, time_of_max
+FROM hive.era5.extreme_wind
+~~~
+
+### Bản đồ thay đổi nhiệt độ mặt biển
+
+~~~sql
+SELECT lat, lon, dsst, dist_km, side, t_pass
+FROM hive.era5.sst_change
+WHERE dist_km < 400
+~~~
+
+### Cấu trúc xoáy tại thời điểm áp suất thấp nhất
+
+~~~sql
+WITH peak AS (
+  SELECT MIN_BY(time, msl_hpa) AS time
+  FROM hive.era5.storm_metrics
+)
+SELECT r.time, r.level, r.r_bin, r.v_tan, r.v_rad, r.t_anom
+FROM hive.era5.radial_profile r
+JOIN peak p ON r.time = p.time
+~~~
+
+## 5. Cấu hình biểu đồ
+
+| Biểu đồ | Loại | Cấu hình chính |
+|---|---|---|
+| Quỹ đạo bão | Deck.gl Path hoặc Scatter | longitude=lon, latitude=lat, màu=nguon, sắp xếp time |
+| Gió mạnh | Deck.gl Scatter | lon, lat; màu/kích thước=max_wind hoặc gale_hours |
+| SST thay đổi | Deck.gl Scatter | lon, lat; màu=dsst; chú giải °C |
+| Gió theo thời gian | Time-series Line | time; metric MAX(max_wind) |
+| Áp suất theo thời gian | Time-series Line | time; metric MIN(msl_hpa) |
+| Cấu trúc xoáy | Heatmap | trục X=r_bin, nhóm=level, metric=AVG(v_tan) |
+| Lõi nóng | Heatmap | trục X=r_bin, nhóm=level, metric=AVG(t_anom) |
+
+Tên loại biểu đồ và một số trường cấu hình có thể khác nhau theo phiên bản Superset. Nếu không có Deck.gl Path, dùng Scatter có phân biệt nguồn và thời gian; không được gọi các điểm quan sát rời rạc là đường đi nếu chưa sắp xếp và nối theo thời gian.
+
+## 6. Bộ lọc đề xuất
+
+- Khoảng thời gian: time hoặc t_pass.
+- Tầng áp suất: level.
+- Phía đường đi: side.
+- Khoảng cách tới đường đi: dist_km.
+
+## 7. Lưu ý khoa học và chất lượng
+
+- storm_metrics chứa vị trí tâm bão do thuật toán xử lý xác định; best_track là dữ liệu quan trắc để đối chiếu.
+- SST và dsst là nhiệt độ mặt biển/thay đổi nhiệt độ, không phải vận tốc dòng chảy.
+- Không tạo bản đồ vector dòng chảy khi chưa có các thành phần vận tốc dòng chảy được cung cấp.
+- Kiểm tra đơn vị trước khi đặt nhãn trục. Không tự ý chuyển đổi đơn vị nếu chưa xác nhận cách lưu trong pipeline.
+- Nếu dùng dữ liệu demo tổng hợp của repository này, phải ghi rõ đó là dữ liệu SYNTHETIC_DEMO.
