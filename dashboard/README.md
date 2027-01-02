@@ -23,7 +23,9 @@ Không thay hostname trino bằng localhost trong URI được nhập từ bên 
 
 Repository era5-cyclone-4d có script scripts/setup_superset.py để tạo kết nối Trino, dataset, chart và dashboard qua REST API. Chạy lệnh make dashboard tại thư mục repository đó sau khi đã khởi động stack BI và đăng ký bảng.
 
-Script hiện tạo dashboard Bão Yagi 9/2024 - khí quyển và đại dương 4D với các KPI, bản đồ quỹ đạo, bản đồ gió mạnh, chuỗi thời gian, heatmap cấu trúc xoáy và biểu đồ thay đổi SST theo phía/khoảng cách. Script có bước truy vấn kiểm tra các dataset; nếu có lỗi, lệnh sẽ báo lỗi thay vì coi dashboard đã sẵn sàng.
+Script hiện tạo dashboard Bão Yagi 9/2024 - khí quyển và đại dương 4D với các KPI, bản đồ quỹ đạo, bản đồ gió mạnh, chuỗi thời gian, heatmap cấu trúc xoáy và biểu đồ thay đổi SST theo phía/khoảng cách. Script có bước truy vấn kiểm tra các dataset; nếu có lỗi, lệnh sẽ báo lỗi thay vì coi dashboard đã sẵn sàng. Ảnh dashboard tham khảo được lưu tại [repository tích hợp](https://github.com/ThinhNgo96/era5-cyclone-4d/blob/main/docs/figures/dashboard.jpg).
+
+**Phần cần hoàn thiện thêm trong dashboard:** bổ sung bản đồ không gian SST từ bảng sst_change, vì biểu đồ SST hiện có trong script tập trung vào mức thay đổi theo phía và khoảng cách. Cách tạo bản đồ SST bằng Deck.gl Scatter được hướng dẫn ở mục 6 bên dưới.
 
 ## 3. Các bảng dùng trong dashboard
 
