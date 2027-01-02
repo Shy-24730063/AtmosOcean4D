@@ -14,7 +14,7 @@ Chỉ dùng khi muốn kiểm tra cấu hình riêng của repository này mà c
 2. Chạy scripts/generate_sample_data.py để tạo dữ liệu tổng hợp.
 3. Khởi động môi trường độc lập trong docker/.
 4. Tải Parquet lên MinIO bằng scripts/upload_sample_to_s3.py.
-5. Chạy sql/06_register_synthetic_demo.sql trên Trino.
+5. Chạy sql/99_register_synthetic_demo.sql trên Trino.
 6. Kiểm tra bảng hive.climate_analytics.storm_observations.
 
 ## Cảnh báo
