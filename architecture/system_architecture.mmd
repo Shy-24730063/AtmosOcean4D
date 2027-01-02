@@ -1,9 +1,12 @@
 flowchart LR
-  A[Copernicus ERA5<br/>NetCDF / GRIB] --> B[Apache Spark / PySpark]
-  B --> C[Curated Parquet]
-  C --> D[Ceph RGW / S3 object storage]
+  A[ERA5] --> B[Spark / PySpark]
+  B --> C[Parquet Silver và Gold]
+  C --> D[Ceph RGW<br/>bucket era5-lake]
   D --> E[Trino Hive connector]
-  F[(PostgreSQL)] --> G[Hive Metastore]
-  G --> E
-  E --> H[Apache Superset]
-  H --> I[Maps, time series, KPI dashboards]
+  F[(PostgreSQL<br/>observations.best_track)] --> G[Trino PostgreSQL connector]
+  H[(PostgreSQL<br/>Hive Metastore metadata)] --> I[Hive Metastore]
+  I --> E
+  E --> J[Apache Superset]
+  J --> K[Bản đồ quỹ đạo bão]
+  J --> L[Bản đồ gió mạnh và SST]
+  J --> M[Biểu đồ thời gian và cấu trúc xoáy]
